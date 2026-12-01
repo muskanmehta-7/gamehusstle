@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI NEON CAR BATTLE</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Orbitron', 'sans-serif'],
+                    },
+                    colors: {
+                        neon: {
+                            cyan: '#00f3ff',
+                            pink: '#ff007f',
+                            purple: '#9d00ff',
+                            amber: '#ffb700',
+                            green: '#00ff66'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #07090f;
+            color: #f8fafc;
+            overflow: hidden;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Custom Scrollbar for AI Feed */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 243, 255, 0.4);
+            border-radius: 9999px;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); }
+            50% { box-shadow: 0 0 24px rgba(0, 243, 255, 0.8); }
+        }
+        .glow-cyan {
+            animation: pulseGlow 2.5s infinite;
+        }
+        .glass-panel {
+            background: rgba(11, 16, 29, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 font-sans">
+
+    <!-- Top Navigation / Header Bar -->
+    <header class="z-30 flex items-center justify-between px-4 py-2.5 bg-slate-950/90 border-b border-slate-800/80 shrink-0">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                <svg class="w-5 h-5 text-slate-950" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-display font-black text-base sm:text-lg tracking-wider bg-gradient-to-r from-cyan-400 via-white to-pink-500 bg-clip-text text-transparent">
+                    AI NEON CAR BATTLE <span class="text-xs font-semibold text-cyan-400 hidden sm:inline">// ARENA GP</span>
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Screen Switchers -->
+            <button id="btnNavRace" class="px-3 py-1.5 rounded-lg text-xs font-display font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30 transition hover:bg-cyan-400">
+                Track
+            </button>
+            <button id="btnNavGarage" class="px-3 py-1.5 rounded-lg text-xs font-display font-bold uppercase tracking-wider bg-slate-800 text-slate-200 border border-slate-700 transition hover:border-cyan-400 hover:text-cyan-300 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                AI Garage
+            </button>
+            <!-- Audio Mute Toggle -->
+            <button id="btnMute" title="Toggle Engine & FX Audio" class="p-2 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-300 hover:text-cyan-400 hover:border-cyan-500/50 transition">
+                <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <svg id="iconSoundOff" class="w-4 h-4 hidden text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="relative flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- LEFT / CENTER: GAME CANVAS & HUD -->
+        <section id="raceViewport" class="relative flex-1 h-full overflow-hidden bg-slate-950">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Top Telemetry HUD Overlay -->
+            <div id="hudOverlay" class="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 z-10">
+                <!-- Speed & Nitro -->
+                <div class="glass-panel rounded-xl px-3.5 py-2.5 flex items-center gap-4 shadow-xl">
+                    <div>
+                        <div class="text-[10px] font-display uppercase tracking-widest text-slate-400">Speed</div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="hudSpeed" class="font-display font-black text-2xl sm:text-3xl text-cyan-400">0</span>
+                            <span class="text-[10px] font-bold text-slate-400">KM/H</span>
+                        </div>
+                    </div>
+                    <div class="h-8 w-px bg-slate-700/80"></div>
+                    <div class="w-24 sm:w-32">
+                        <div class="flex justify-between text-[10px] font-display uppercase tracking-wider mb-1">
+                            <span class="text-pink-400 font-bold">Nitro</span>
+                            <span id="hudNitroPct" class="text-slate-300">100%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                            <div id="hudNitroBar" class="h-full bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-400 rounded-full transition-all duration-75" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Position, Distance & Score -->
+                <div class="glass-panel rounded-xl px-3.5 py-2.5 flex items-center gap-4 shadow-xl">
+                    <div class="text-center">
+                        <div class="text-[10px] font-display uppercase tracking-widest text-slate-400">Pos</div>
+                        <div id="hudPosition" class="font-display font-black text-xl sm:text-2xl text-amber-400">4<span class="text-xs text-slate-400">/4</span></div>
+                    </div>
+                    <div class="h-8 w-px bg-slate-700/80"></div>
+                    <div>
+                        <div class="text-[10px] font-display uppercase tracking-widest text-slate-400">Progress</div>
+                        <div id="hudDistance" class="font-display font-bold text-sm sm:text-base text-white">0.0 / 5.0 KM</div>
+                    </div>
+                    <div class="h-8 w-px bg-slate-700/80 hidden sm:block"></div>
+                    <div class="hidden sm:block">
+                        <div class="text-[10px] font-display uppercase tracking-widest text-slate-400">Score</div>
+                        <div id="hudScore" class="font-display font-bold text-base text-emerald-400">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Floating Toast Notification (Near Miss / Overtake / Hazard) -->
+            <div id="eventBanner" class="pointer-events-none absolute top-24 left-1/2 -translate-x-1/2 z-20 opacity-0 transition-all duration-300 transform scale-90">
+                <div id="eventBannerText" class="px-4 py-1.5 rounded-full font-display font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-slate-900/90 border border-cyan-400 text-cyan-300 shadow-lg shadow-cyan-500/20">
+                    +250 NEAR MISS!
+                </div>
+            </div>
+
+            <!-- Mobile / Touch On-Screen Controls -->
+            <div id="touchControls" class="absolute bottom-4 left-4 right-4 flex items-center justify-between z-20 lg:hidden">
+                <div class="flex gap-3">
+                    <button id="btnTouchLeft" class="w-16 h-16 rounded-2xl glass-panel border-cyan-500/40 active:bg-cyan-500/30 active:scale-95 flex items-center justify-center text-cyan-300 shadow-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <button id="btnTouchRight" class="w-16 h-16 rounded-2xl glass-panel border-cyan-500/40 active:bg-cyan-500/30 active:scale-95 flex items-center justify-center text-cyan-300 shadow-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+                <div class="flex gap-3">
+                    <button id="btnTouchBrake" class="w-14 h-16 rounded-2xl glass-panel border-rose-500/40 active:bg-rose-500/30 active:scale-95 flex items-center justify-center text-rose-400 font-display font-bold text-xs shadow-lg">
+                        BRK
+                    </button>
+                    <button id="btnTouchNitro" class="w-20 h-16 rounded-2xl bg-gradient-to-tr from-pink-600 to-amber-500 active:scale-95 flex flex-col items-center justify-center text-white font-display font-black text-xs tracking-wider shadow-lg shadow-pink-600/40 border border-pink-300/40">
+                        <svg class="w-5 h-5 mb-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+                        NITRO
+                    </button>
+                </div>
+            </div>
+
+            <!-- START / PRE-RACE OVERLAY -->
+            <div id="startOverlay" class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+                <div class="glass-panel max-w-lg w-full rounded-2xl p-6 sm:p-8 text-center border border-cyan-500/30 shadow-2xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-display uppercase tracking-widest mb-4">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        AI NEON CAR BATTLE // NEURAL TELEMETRY
+                    </div>
+                    <h2 class="font-display font-black text-3xl sm:text-4xl text-white tracking-tight mb-2">
+                        AI NEON <span class="text-cyan-400">CAR BATTLE</span>
+                    </h2>
+                    <p class="text-slate-300 text-sm mb-6 leading-relaxed">
+                        Outrun adaptive AI rivals with distinct driving personalities, trigger hyper-nitro boosts, and get real-time pit-wall radio coaching powered by Gemini.
+                    </p>
+
+                    <!-- Active Car & Poster Preview Mini Card -->
+                    <div class="flex items-center gap-4 bg-slate-900/90 border border-slate-800 rounded-xl p-3 mb-6 text-left">
+                        <div class="w-16 h-16 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                            <img id="previewStartCarImg" alt="Active Car" class="w-full h-full object-contain hidden">
+                            <div id="previewStartCarSvg" class="w-12 h-12 flex items-center justify-center"></div>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-[10px] font-display uppercase tracking-wider text-pink-400">Equipped Chassis</div>
+                            <div id="previewStartCarName" class="font-display font-bold text-sm text-white truncate">Valkyrie GT-X (Neon Cyan)</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Controls: <span class="text-slate-200 font-medium">A/D or ←/→</span> Steer • <span class="text-slate-200 font-medium">W/↑</span> Gas • <span class="text-slate-200 font-medium">SPACE</span> Nitro</div>
+                        </div>
+                        <button id="btnOpenGarageFromStart" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-display font-bold border border-slate-700 shrink-0">
+                            Customize
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                        <button id="btnStartRace" class="flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-display font-black text-sm uppercase tracking-wider shadow-lg shadow-cyan-500/30 transition transform hover:-translate-y-0.5 glow-cyan">
+                            Ignite Engine & Race
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- POST-RACE TELEMETRY & AI DEBRIEF MODAL -->
+            <div id="finishOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+                <div class="glass-panel max-w-xl w-full rounded-2xl p-6 border border-pink-500/40 shadow-2xl my-auto">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                        <div>
+                            <div class="text-xs font-display uppercase tracking-widest text-pink-400">AI NEON CAR BATTLE // Checkered Flag</div>
+                            <h2 id="finishTitle" class="font-display font-black text-2xl sm:text-3xl text-white">1ST PLACE FINISH!</h2>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs font-display uppercase text-slate-400">Final Score</div>
+                            <div id="finishScore" class="font-display font-black text-2xl text-emerald-400">12,450</div>
+                        </div>
+                    </div>
+
+                    <!-- Telemetry Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[10px] font-display uppercase text-slate-400">Top Speed</div>
+                            <div id="statTopSpeed" class="font-display font-bold text-base text-cyan-400 mt-0.5">342 km/h</div>
+                        </div>
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[10px] font-display uppercase text-slate-400">Race Time</div>
+                            <div id="statTime" class="font-display font-bold text-base text-white mt-0.5">54.2s</div>
+                        </div>
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[10px] font-display uppercase text-slate-400">Near Misses</div>
+                            <div id="statNearMisses" class="font-display font-bold text-base text-amber-400 mt-0.5">7</div>
+                        </div>
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[10px] font-display uppercase text-slate-400">Collisions</div>
+                            <div id="statCollisions" class="font-display font-bold text-base text-rose-400 mt-0.5">1</div>
+                        </div>
+                    </div>
+
+                    <!-- AI Race Engineer Post-Race Debrief -->
+                    <div class="bg-slate-900/95 border border-cyan-500/30 rounded-xl p-4 mb-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                                <span class="font-display font-bold text-xs uppercase tracking-wider text-cyan-300">AI NEON CAR BATTLE // Race Engineer Debrief</span>
+                            </div>
+                            <span id="debriefBadge" class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono">GEMINI-3-FLASH</span>
+                        </div>
+                        <p id="aiDebriefText" class="text-sm text-slate-200 leading-relaxed italic">
+                            Analyzing telemetry packets from your ECU...
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button id="btnRaceAgain" class="flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-display font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg transition">
+                            Race Again
+                        </button>
+                        <button id="btnFinishToGarage" class="py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-display font-bold text-xs sm:text-sm uppercase tracking-wider border border-slate-700 transition">
+                            AI Garage
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT SIDEBAR: LIVE AI RACE ENGINEER & RIVAL TELEMETRY -->
+        <aside id="aiSidebar" class="w-full lg:w-80 xl:w-96 h-48 lg:h-full bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 z-20">
+            <!-- Sidebar Header -->
+            <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <div class="flex items-center gap-2">
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <h3 class="font-display font-bold text-xs uppercase tracking-wider text-white">AI NEON CAR BATTLE // Radio</h3>
+                </div>
+                <button id="btnAskEngineer" class="px-2.5 py-1 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-display font-bold text-[10px] uppercase tracking-wider transition flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                    Radio Check
+                </button>
+            </div>
+
+            <!-- AI Rivals Status Strip -->
+            <div class="px-3 py-2 bg-slate-950/40 border-b border-slate-800/80 grid grid-cols-3 gap-1.5 text-[10px]">
+                <div class="bg-slate-900 border border-rose-500/30 rounded-lg p-1.5">
+                    <div class="font-display font-bold text-rose-400 truncate">VEX // AGRO</div>
+                    <div class="text-slate-400 truncate">Blocks & Rams</div>
+                </div>
+                <div class="bg-slate-900 border border-amber-500/30 rounded-lg p-1.5">
+                    <div class="font-display font-bold text-amber-400 truncate">KAI // TACTIC</div>
+                    <div class="text-slate-400 truncate">Drafts & Cuts</div>
+                </div>
+                <div class="bg-slate-900 border border-purple-500/30 rounded-lg p-1.5">
+                    <div class="font-display font-bold text-purple-400 truncate">NOVA // APEX</div>
+                    <div class="text-slate-400 truncate">Pure Speedster</div>
+                </div>
+            </div>
+
+            <!-- Live Radio Feed Messages -->
+            <div id="radioFeed" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+                <div class="bg-slate-800/70 border-l-2 border-cyan-400 rounded-r-lg p-2.5">
+                    <div class="flex items-center justify-between text-[10px] font-display uppercase text-cyan-400 mb-0.5">
+                        <span>AI NEON CAR BATTLE // ARIA</span>
+                        <span>READY</span>
+                    </div>
+                    <p class="text-slate-200 leading-snug">Welcome to AI NEON CAR BATTLE! Telemetry link online. Watch out for Vex—he's running an aggressive blocking algorithm today. Save your Nitro for the straights!</p>
+                </div>
+            </div>
+
+            <!-- Quick Radio Prompts -->
+            <div class="p-2 border-t border-slate-800 bg-slate-950/60 flex gap-1.5 overflow-x-auto">
+                <button data-prompt="Give me a quick strategy tip to overtake the pack!" class="quick-radio-btn whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-medium border border-slate-700 transition">
+                    Strategy Tip
+                </button>
+                <button data-prompt="Have rival Vex trash-talk me over open radio!" class="quick-radio-btn whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-rose-300 text-[10px] font-medium border border-slate-700 transition">
+                    Rival Trash-Talk
+                </button>
+                <button data-prompt="Hype up my driving like an esports commentator!" class="quick-radio-btn whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 text-[10px] font-medium border border-slate-700 transition">
+                    Hype Commentary
+                </button>
+            </div>
+        </aside>
+
+        <!-- FULLSCREEN GARAGE / AI CUSTOMIZER VIEW -->
+        <section id="garageView" class="hidden absolute inset-0 z-40 bg-slate-950 overflow-y-auto p-4 sm:p-6 lg:p-8">
+            <div class="max-w-5xl mx-auto">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
+                    <div>
+                        <div class="text-xs font-display uppercase tracking-widest text-pink-400">Gemini AI Design Studio</div>
+                        <h2 class="font-display font-black text-2xl sm:text-3xl text-white">AI GARAGE & TRACK SYNTHESIZER</h2>
+                    </div>
+                    <button id="btnBackToRace" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-display font-black text-xs uppercase tracking-wider shadow-lg shadow-cyan-500/20 hover:from-cyan-300 hover:to-blue-500 transition self-start sm:self-auto">
+                        Equip & Return to Track →
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Column 1: AI Custom Car Generator -->
+                    <div class="glass-panel rounded-2xl p-5 border border-cyan-500/30 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-display font-bold text-base text-cyan-300 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                                1. AI Custom Race Car Sprite
+                            </h3>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">IMAGEN / GEMINI</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-4">
+                            Describe your dream hypercar. Gemini AI generates a custom top-down racing chassis sprite directly onto your vehicle!
+                        </p>
+
+                        <!-- Car Preview Box -->
+                        <div class="relative h-52 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden mb-4">
+                            <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#00f3ff 1px, transparent 1px); background-size: 16px 16px;"></div>
+                            <img id="garageCarImg" alt="AI Generated Car" class="relative z-10 h-40 w-40 object-contain hidden drop-shadow-[0_0_15px_rgba(0,243,255,0.6)]">
+                            <div id="garageCarFallbackSvg" class="relative z-10 w-28 h-40 flex items-center justify-center"></div>
+
+                            <!-- Loading Spinner -->
+                            <div id="carGenLoader" class="hidden absolute inset-0 z-20 bg-slate-950/85 flex flex-col items-center justify-center p-4 text-center">
+                                <div class="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-2"></div>
+                                <div class="font-display font-bold text-xs text-cyan-300 animate-pulse">SYNTHESIZING CHASSIS...</div>
+                            </div>
+                        </div>
+
+                        <!-- Prompt Input -->
+                        <div class="space-y-2.5 mt-auto">
+                            <label class="block text-[11px] font-display uppercase tracking-wider text-slate-300">Car Design Prompt</label>
+                            <div class="flex gap-2">
+                                <input id="inputCarPrompt" type="text" value="cyberpunk neon cyan and carbon fiber hypercar" placeholder="e.g. futuristic gold formula 1 racer..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400">
+                                <button id="btnGenerateCar" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-black text-xs uppercase tracking-wider transition shrink-0">
+                                    Generate
+                                </button>
+                            </div>
+                            <!-- Quick Presets -->
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                <button class="car-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-cyan-300 border border-slate-700" data-preset="cyan" data-prompt="cyberpunk neon cyan sports hypercar">Neon Cyan GT</button>
+                                <button class="car-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-pink-400 border border-slate-700" data-preset="pink" data-prompt="synthwave magenta twin-turbo muscle car">Synthwave Muscle</button>
+                                <button class="car-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-400 border border-slate-700" data-preset="gold" data-prompt="futuristic solar gold prototype endurance racer">Solar Prototype</button>
+                                <button class="car-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-emerald-400 border border-slate-700" data-preset="emerald" data-prompt="stealth matte black and emerald green formula racer">Stealth Formula</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 2: AI Track Environment / Poster Generator -->
+                    <div class="glass-panel rounded-2xl p-5 border border-pink-500/30 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-display font-bold text-base text-pink-400 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-pink-500"></span>
+                                2. AI Track Atmosphere & Poster
+                            </h3>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">WORLD THEME</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-4">
+                            Generate custom Grand Prix poster artwork & dynamically shift the track's neon lighting palette!
+                        </p>
+
+                        <!-- Poster Preview Box -->
+                        <div class="relative h-52 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden mb-4">
+                            <img id="garagePosterImg" alt="AI Track Poster" class="w-full h-full object-cover hidden">
+                            <div id="garagePosterFallback" class="w-full h-full bg-gradient-to-br from-indigo-950 via-slate-900 to-pink-950 flex flex-col items-center justify-center p-4 text-center">
+                                <div class="font-display font-black text-xl tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500">
+                                    NEO-TOKYO EXPRESSWAY
+                                </div>
+                                <div class="text-xs text-slate-400 mt-1">MIDNIGHT CIRCUIT // SECTOR 7</div>
+                            </div>
+
+                            <!-- Loading Spinner -->
+                            <div id="posterGenLoader" class="hidden absolute inset-0 z-20 bg-slate-950/85 flex flex-col items-center justify-center p-4 text-center">
+                                <div class="w-10 h-10 border-4 border-pink-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+                                <div class="font-display font-bold text-xs text-pink-400 animate-pulse">RENDERING ENVIRONMENT ART...</div>
+                            </div>
+                        </div>
+
+                        <!-- Prompt Input -->
+                        <div class="space-y-2.5 mt-auto">
+                            <label class="block text-[11px] font-display uppercase tracking-wider text-slate-300">Environment / Track Theme Prompt</label>
+                            <div class="flex gap-2">
+                                <input id="inputTrackPrompt" type="text" value="futuristic rainy cyberpunk Tokyo highway at midnight with neon billboards" placeholder="e.g. Mars canyon sunset circuit, orbital space highway..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-pink-400">
+                                <button id="btnGenerateTrack" class="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-display font-black text-xs uppercase tracking-wider transition shrink-0">
+                                    Generate
+                                </button>
+                            </div>
+                            <!-- Track Theme Presets -->
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                <button class="track-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-cyan-300 border border-slate-700" data-theme="cyberpunk" data-prompt="futuristic rainy cyberpunk Tokyo highway at midnight">Cyber Tokyo</button>
+                                <button class="track-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-400 border border-slate-700" data-theme="mars" data-prompt="red canyon Mars colony high-speed desert highway at sunset">Mars Canyon</button>
+                                <button class="track-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-emerald-400 border border-slate-700" data-theme="matrix" data-prompt="digital emerald grid virtual reality cyber track">Digital Grid</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * AI NEON CAR BATTLE - COMPLETE RACING & GEMINI AI ENGINE
+         * ============================================================================
+         */
+
+        // ============================================================================
+        // 1. GEMINI API CONFIGURATION & HELPERS
+        // ============================================================================
+// ... existing code ... -->
+            document.getElementById('startOverlay').classList.add('hidden');
+            document.getElementById('finishOverlay').classList.add('hidden');
+            document.getElementById('garageView').classList.add('hidden');
+
+            gameState.mode = 'RACING';
+            addRadioMessage('AI NEON CAR BATTLE // ARIA', 'Lights out and away we go! Push hard into Sector 1.', 'cyan');
+        }
+// ... existing code ... -->
+            const telemetrySummary = `Player finished ${ordinal} out of 4 cars in ${gameState.timeElapsed.toFixed(1)} seconds. Top speed: ${Math.round(p.topSpeed)} km/h. Near misses: ${p.nearMisses}. Collisions: ${p.collisions}. Overtakes: ${p.overtakes}. Total Score: ${Math.round(p.score)}.`;
+            const aiReply = await callGeminiText(
+                telemetrySummary,
+                "You are an enthusiastic, witty Formula-E / Cyberpunk motorsport Race Engineer named ARIA for AI NEON CAR BATTLE. Give a 2-sentence post-race performance debrief directly addressing the driver based on their exact telemetry stats. Be punchy, immersive, and specific to their numbers."
+            );
+// ... existing code ... -->
+            const reply = await callGeminiText(
+                prompt,
+                "You are an AI Motorsport Race Engineer (ARIA) or rival driver (VEX) on team radio during an AI NEON CAR BATTLE street race. Keep responses under 22 words, intense, witty, and radio-authentic."
+            );
+
+            if (reply) {
+                const isTrashTalk = customPrompt && customPrompt.toLowerCase().includes('trash');
+                addRadioMessage(
+                    isTrashTalk ? 'RIVAL // VEX (OPEN CHANNEL)' : 'AI NEON CAR BATTLE // ARIA',
+                    reply,
+                    isTrashTalk ? 'rose' : 'cyan'
+                );
+            } else {
+                addRadioMessage(
+                    'AI NEON CAR BATTLE // ARIA',
+                    'Gap to Nova is closing—chain your Nitro pickups on the straightaways!',
+                    'cyan'
+                );
+            }
+        }
+// ... existing code ... -->
